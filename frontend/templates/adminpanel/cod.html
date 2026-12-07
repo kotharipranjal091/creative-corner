@@ -1,0 +1,42 @@
+{% extends "adminpanel/base.html" %}
+{% block title %}COD settings{% endblock %}{% block heading %}Cash on Delivery settings{% endblock %}
+{% block content %}
+<div class="grid-2">
+  <section class="card">
+    <h2>Store-wide COD</h2>
+    <p class="muted">Customers can only choose Cash on Delivery when COD is <b>ON</b> <i>and</i> their PIN code is in the allowed list. Online payment works for every PIN.</p>
+    <form method="post" class="switch-form">{% csrf_token %}
+      <input type="hidden" name="action" value="toggle_cod">
+      <label class="switch"><input type="checkbox" name="cod_enabled" {% if cod.cod_enabled %}checked{% endif %} onchange="this.form.submit()"><span></span> COD is <b>{% if cod.cod_enabled %}ON{% else %}OFF{% endif %}</b></label>
+      <noscript><button class="btn sm">Save</button></noscript>
+    </form>
+    <p class="small muted">Other COD rules still apply: order total ₹199–₹5,000, no customized items, and accounts with 2+ refused deliveries can't use COD.</p>
+    <p><b>{{ active_count }}</b> PIN code{{ active_count|pluralize }} currently allowed for COD.</p>
+    {% if cod.cod_enabled and not active_count %}<div class="msg error">No PIN codes are allowed yet, so no customer can choose COD. Add PIN codes →</div>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Allow COD for PIN codes</h2>
+    <form method="post" class="stack-form">{% csrf_token %}
+      <input type="hidden" name="action" value="add">
+      <label>One or more 6-digit PIN codes (comma, space or new line separated)</label>
+      <textarea name="pincodes" rows="4" placeholder="400001, 400002&#10;411001" required></textarea>
+      <button class="btn">Allow COD</button>
+    </form>
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-head"><h2>Allowed PIN codes</h2>
+    <form method="get" class="filters"><input name="q" value="{{ q }}" placeholder="Find PIN" maxlength="6"><button class="btn sm">Search</button></form>
+  </div>
+  <div class="pin-grid">
+    {% for p in pins %}
+    <div class="pin {% if not p.active %}off{% endif %}">
+      <b class="mono">{{ p.pincode }}</b>
+      <span>{% if p.active %}COD on{% else %}paused{% endif %}</span>
+      <form method="post">{% csrf_token %}<input type="hidden" name="pincode" value="{{ p.pincode }}"><button name="action" value="toggle" class="link">{% if p.active %}Pause{% else %}Resume{% endif %}</button><button name="action" value="delete" class="link danger" onclick="return confirm('Remove {{ p.pincode }}?')">Remove</button></form>
+    </div>
+    {% empty %}<p class="muted">No PIN codes yet.</p>{% endfor %}
+  </div>
+</section>
+{% endblock %}

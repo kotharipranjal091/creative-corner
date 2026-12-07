@@ -1,0 +1,42 @@
+{% extends "adminpanel/base.html" %}
+{% block title %}{{ order.order_number }}{% endblock %}{% block heading %}Order {{ order.order_number }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'admin_orders' %}">← All orders</a> · <a href="{% url 'packing_slip' order.id %}" target="_blank">Packing slip</a>{% if order.inventory_committed %} · <a href="{% url 'invoice' order.id %}">Invoice PDF</a>{% endif %}</p>
+<div class="grid-2">
+  <section class="card">
+    <div class="card-head"><h2>Items</h2><span class="st st-{{ order.status|slugify }}">{{ order.status }}</span></div>
+    <table class="tbl">
+      <tr><th>Item</th><th>SKU</th><th>Qty</th><th>Price</th><th>Total</th></tr>
+      {% for x in order.line_items %}<tr><td>{{ x.name }}{% if x.is_fragile %} <span class="tag">Fragile</span>{% endif %}{% if x.event %}<small>{{ x.event }}</small>{% endif %}</td><td>{{ x.sku }}</td><td>{{ x.qty }}</td><td>₹{{ x.unit_price }}</td><td>₹{{ x.line_total }}</td></tr>{% endfor %}
+    </table>
+    <dl class="sums">
+      <dt>Merchandise</dt><dd>₹{{ order.pricing.subtotal }}</dd>
+      {% if order.coupon_code %}<dt>Coupon {{ order.coupon_code }}</dt><dd>−₹{{ order.pricing.coupon_discount }}</dd>{% endif %}
+      <dt>Shipping</dt><dd>₹{{ order.pricing.shipping }}</dd>
+      <dt>Gift wrap</dt><dd>₹{{ order.pricing.gift_wrap }}</dd>
+      <dt><b>Total</b></dt><dd><b>₹{{ order.pricing.grand_total }}</b></dd>
+    </dl>
+    {% if order.gift_note %}<p><b>Gift note:</b> {{ order.gift_note }}</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Customer & delivery</h2>
+    <p><b>{{ order.shipping_address.name }}</b> · {{ order.shipping_address.phone }}{% if customer %}<br><span class="muted">{{ customer.email }}</span>{% endif %}</p>
+    <p>{{ order.shipping_address.address }}{% if order.shipping_address.landmark %}, {{ order.shipping_address.landmark }}{% endif %}<br>{{ order.shipping_address.city }}, {{ order.shipping_address.state }} – {{ order.shipping_address.pincode }}</p>
+    {% if order.customer_gstin %}<p>GSTIN: {{ order.customer_gstin }}</p>{% endif %}
+    <p>Payment: <b>{{ order.payment_method }}</b> · {{ order.payment_status }}{% if order.razorpay_payment_id %} · {{ order.razorpay_payment_id }}{% endif %}</p>
+    {% if order.manual_delivery_details %}<p>Shipped with <b>{{ order.manual_delivery_details.carrier }}</b> · AWB {{ order.manual_delivery_details.awb }}{% if order.manual_delivery_details.edd %} · ETA {{ order.manual_delivery_details.edd }}{% endif %}{% if order.manual_delivery_details.tracking_url %} · <a href="{{ order.manual_delivery_details.tracking_url }}" target="_blank" rel="noopener noreferrer">Track</a>{% endif %}</p>{% endif %}
+    {% if order.next_statuses %}
+    <h3>Update status</h3>
+    <form method="post" action="{% url 'update_order_status' order.id %}" class="stack-form">{% csrf_token %}
+      <select name="status">{% for s in order.next_statuses %}<option>{{ s }}</option>{% endfor %}</select>
+      <div class="two"><input name="carrier" placeholder="Courier (for Shipped)"><input name="awb" placeholder="AWB / tracking no."></div>
+      <div class="two"><input name="edd" type="date"><input name="tracking_url" placeholder="Tracking URL (optional)"></div>
+      <input name="remarks" placeholder="Note shown in the order timeline">
+      <button class="btn" onclick="return this.form.status.value!=='Cancelled' || confirm('Cancel this order? Stock is restored and prepaid orders are refunded.')">Update status</button>
+    </form>
+    {% endif %}
+    <h3>Timeline</h3>
+    <ul class="timeline">{% for step in order.tracking_history %}<li><b>{{ step.status }}</b> · {{ step.at|date:"d M Y, h:i A" }}{% if step.remarks %}<br><span class="muted">{{ step.remarks }}</span>{% endif %}</li>{% endfor %}</ul>
+  </section>
+</div>
+{% endblock %}

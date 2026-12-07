@@ -1,0 +1,9 @@
+# Local-only files that must not be uploaded to Vercel
+backend/mongo-data/
+backend/media/
+backend/staticfiles/
+backend/.venv/
+.venv/
+**/__pycache__/
+*.pyc
+docs/

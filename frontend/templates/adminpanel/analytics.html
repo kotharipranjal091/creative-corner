@@ -1,0 +1,39 @@
+{% extends "adminpanel/base.html" %}
+{% block title %}Analytics & GST{% endblock %}{% block heading %}Analytics & GST{% endblock %}
+{% block content %}
+<form class="filters" method="get">
+  <label>From</label><input type="date" name="start" value="{{ start }}">
+  <label>To</label><input type="date" name="end" value="{{ end }}">
+  <button class="btn sm">Apply</button>{% if start or end %}<a href="{% url 'admin_analytics' %}">All time</a>{% endif %}
+</form>
+<p class="muted small">Counts confirmed orders only (excludes unpaid, failed and cancelled). Dates are IST.</p>
+<div class="stats">
+  <div class="stat"><small>Orders</small><b>{{ order_count }}</b></div>
+  <div class="stat"><small>Revenue (GMV)</small><b>₹{{ gmv|floatformat:2 }}</b></div>
+  <div class="stat"><small>Average order</small><b>₹{{ aov|floatformat:2 }}</b></div>
+  <div class="stat"><small>Units sold</small><b>{{ units }}</b></div>
+</div>
+<div class="grid-2 wide-left">
+  <section class="card">
+    <h2>Daily revenue</h2>
+    {% for r in daily_rows %}
+    <div class="bar-row"><span>{{ r.day }}</span><div class="bar"><i style="width:{{ r.pct }}%"></i></div><b>₹{{ r.amount|floatformat:2 }}</b></div>
+    {% empty %}<p class="muted">No orders in this range.</p>{% endfor %}
+  </section>
+  <section class="card">
+    <h2>Orders by status</h2>
+    <table class="tbl">{% for k,v in status_counts.items %}<tr><td><span class="st st-{{ k|slugify }}">{{ k }}</span></td><td>{{ v }}</td></tr>{% empty %}<tr><td class="muted">—</td></tr>{% endfor %}</table>
+    <h2>Event performance</h2>
+    <table class="tbl"><tr><th>Event</th><th>Orders</th><th>Event-item revenue</th></tr>{% for e in event_rows %}<tr><td>{{ e.name }}</td><td>{{ e.orders }}</td><td>₹{{ e.revenue|floatformat:2 }}</td></tr>{% empty %}<tr><td colspan="3" class="muted">No events.</td></tr>{% endfor %}</table>
+  </section>
+</div>
+<section class="card">
+  <h2>Monthly GST sales register</h2>
+  <form method="get" action="{% url 'gst_register' %}" class="inline-form">
+    <input type="month" name="month" value="{{ month }}" required>
+    <button class="btn sm" name="format" value="csv">Download CSV</button>
+    <button class="btn sm" name="format" value="xlsx">Download Excel</button>
+  </form>
+  <p class="muted small">Includes shipping and gift-wrap lines. CGST+SGST for customers in your state, IGST otherwise.</p>
+</section>
+{% endblock %}

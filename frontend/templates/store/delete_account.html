@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="auth-card">
+    <h1>Delete your account</h1>
+    <p>This anonymizes your profile and removes saved addresses, wishlist and cart data. Legally required order and tax records are retained.</p>
+    <form method="post">
+        {% csrf_token %}
+        <button class="btn full">Confirm account deletion</button>
+    </form>
+    <p><a href="/account/">Keep my account</a></p>
+</section>
+{% endblock %}

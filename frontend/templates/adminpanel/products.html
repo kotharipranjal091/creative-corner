@@ -1,0 +1,49 @@
+{% extends "adminpanel/base.html" %}
+{% block title %}Products{% endblock %}{% block heading %}Products{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <form class="filters" method="get">
+    <input name="q" value="{{ f.q }}" placeholder="Name or SKU">
+    <select name="category"><option value="">All categories</option>{% for c in categories %}<option value="{{ c.slug }}" {% if f.category == c.slug %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+    <select name="state">
+      <option value="">Active & archived</option>
+      <option value="active" {% if f.state == "active" %}selected{% endif %}>Active</option>
+      <option value="archived" {% if f.state == "archived" %}selected{% endif %}>Archived</option>
+      <option value="low" {% if f.state == "low" %}selected{% endif %}>Low stock</option>
+    </select>
+    <button class="btn sm">Filter</button>
+  </form>
+  <a class="btn" href="{% url 'admin_product_new' %}">+ New product</a>
+</div>
+
+<div class="card flush">
+<table class="tbl">
+  <tr><th>Product</th><th>SKU</th><th>Category</th><th>MRP</th><th>Stock</th><th>Reserved</th><th>Status</th><th></th></tr>
+  {% for p in products %}
+  <tr class="{% if not p.is_active %}dim{% endif %}">
+    <td><a href="{% url 'admin_edit_product' p.id %}"><b>{{ p.name }}</b></a><small class="mono" title="Product ID (for offers and bundles)">{{ p.id }}</small></td>
+    <td>{{ p.sku }}</td><td>{{ p.category_slug }}</td><td>₹{{ p.mrp }}</td>
+    <td>{% if p.stock_qty <= p.reorder_threshold %}<b class="danger">{{ p.stock_qty }}</b>{% else %}{{ p.stock_qty }}{% endif %}</td>
+    <td>{{ p.reserved_qty|default:0 }}</td>
+    <td>{% if p.is_active %}<span class="st st-confirmed">Active</span>{% else %}<span class="st">Archived</span>{% endif %}</td>
+    <td class="actions">
+      <a href="{% url 'admin_edit_product' p.id %}">Edit</a>
+      {% if p.is_active %}<a href="{% url 'product' p.slug %}" target="_blank">View</a>{% endif %}
+      <form method="post" action="{% url 'toggle_product' p.id %}">{% csrf_token %}<button class="link">{% if p.is_active %}Archive{% else %}Restore{% endif %}</button></form>
+    </td>
+  </tr>
+  {% empty %}<tr><td colspan="8" class="muted">No products found.</td></tr>{% endfor %}
+</table>
+</div>
+
+{% if can.admin %}
+<section class="card">
+  <h2>Import / export</h2>
+  <p class="muted small">CSV or XLSX columns: <code>sku, name, category_slug, mrp, stock_qty, moq, gst_rate, hsn, description</code>. Existing SKUs are updated; new SKUs are created.</p>
+  <form method="post" enctype="multipart/form-data" action="{% url 'import_products' %}" class="inline-form">{% csrf_token %}
+    <input type="file" name="csv_file" accept=".csv,.xlsx" required><button class="btn sm">Import</button>
+    <a href="{% url 'export_products' %}">Export all products (CSV)</a>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

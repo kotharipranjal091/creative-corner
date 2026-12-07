@@ -1,0 +1,50 @@
+{% extends "adminpanel/base.html" %}
+{% block title %}Branding{% endblock %}{% block heading %}Logo & favicon{% endblock %}
+{% block content %}
+<div class="grid-2">
+  <section class="card">
+    <h2>Store logo</h2>
+    <p class="muted">Shown in the store header and footer, and in this admin panel. Without a logo, the text “{{ store_name }}” logo is used.</p>
+    <div class="brand-preview">
+      {% if branding.logo_id %}<img src="{% url 'brand_asset' 'logo' %}?v={{ branding.logo_v }}" alt="Current logo">
+      {% else %}<span class="muted">No logo uploaded: the text logo is shown.</span>{% endif %}
+    </div>
+    {% if branding.logo_size %}<p class="small muted">Current: {{ branding.logo_size.0 }} × {{ branding.logo_size.1 }} px</p>{% endif %}
+    <form method="post" enctype="multipart/form-data" class="stack-form">{% csrf_token %}
+      <input type="hidden" name="action" value="upload"><input type="hidden" name="kind" value="logo">
+      <label>Upload new logo (PNG, JPG, WEBP or GIF, up to 2 MB)</label>
+      <input type="file" name="file" accept="image/png,image/jpeg,image/webp,image/gif" required>
+      <p class="small muted">Tip: a wide PNG with a transparent background, about 400 × 120 px, looks best.</p>
+      <button class="btn">Upload logo</button>
+    </form>
+    {% if branding.logo_id %}
+    <form method="post" class="row-form">{% csrf_token %}
+      <input type="hidden" name="action" value="remove"><input type="hidden" name="kind" value="logo">
+      <button class="btn sm ghost" onclick="return confirm('Remove the logo and go back to the text logo?')">Remove logo</button>
+    </form>{% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Favicon</h2>
+    <p class="muted">The small icon in the browser tab and bookmarks, for the store and the admin panel.</p>
+    <div class="brand-preview fav">
+      {% if branding.favicon_id %}<img src="{% url 'brand_asset' 'favicon' %}?v={{ branding.favicon_v }}" alt="Current favicon">
+      {% else %}<span class="muted">No favicon uploaded.</span>{% endif %}
+    </div>
+    {% if branding.favicon_size %}<p class="small muted">Current: {{ branding.favicon_size.0 }} × {{ branding.favicon_size.1 }} px</p>{% endif %}
+    <form method="post" enctype="multipart/form-data" class="stack-form">{% csrf_token %}
+      <input type="hidden" name="action" value="upload"><input type="hidden" name="kind" value="favicon">
+      <label>Upload new favicon (PNG, ICO, JPG, WEBP or GIF, up to 512 KB)</label>
+      <input type="file" name="file" accept="image/png,image/x-icon,image/vnd.microsoft.icon,.ico,image/jpeg,image/webp,image/gif" required>
+      <p class="small muted">Tip: use a square image, e.g. 512 × 512 px PNG.</p>
+      <button class="btn">Upload favicon</button>
+    </form>
+    {% if branding.favicon_id %}
+    <form method="post" class="row-form">{% csrf_token %}
+      <input type="hidden" name="action" value="remove"><input type="hidden" name="kind" value="favicon">
+      <button class="btn sm ghost" onclick="return confirm('Remove the favicon?')">Remove favicon</button>
+    </form>{% endif %}
+  </section>
+</div>
+<p class="small muted">Browsers cache tab icons heavily: after changing the favicon, a hard refresh (Ctrl+F5) may be needed to see it.</p>
+{% endblock %}

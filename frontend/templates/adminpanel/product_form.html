@@ -1,0 +1,59 @@
+{% extends "adminpanel/base.html" %}
+{% block title %}{% if product.id %}Edit {{ product.name }}{% else %}New product{% endif %}{% endblock %}
+{% block heading %}{% if product.id %}Edit product{% else %}New product{% endif %}{% endblock %}
+{% block content %}
+<p><a href="{% url 'admin_products' %}">← All products</a>{% if product.id and product.is_active and product.slug %} · <a href="{% url 'product' product.slug %}" target="_blank">View in store ↗</a>{% endif %}</p>
+<form method="post" action="{% url 'save_product' %}" class="form-grid">{% csrf_token %}
+  {% if product.id %}<input type="hidden" name="product_id" value="{{ product.id }}">{% endif %}
+  <section class="card">
+    <h2>Basics</h2>
+    <label>Name *</label><input name="name" value="{{ product.name|default:'' }}" required>
+    <div class="two">
+      <div><label>SKU</label><input name="sku" value="{{ product.sku|default:'' }}" placeholder="Auto-generated if empty"></div>
+      <div><label>Category *</label><select name="category_slug" required>{% for c in categories %}<option value="{{ c.slug }}" {% if c.slug == product.category_slug %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+    </div>
+    <label>Description</label><textarea name="description" rows="5">{{ product.description|default:'' }}</textarea>
+    <label>Tags (comma separated)</label><input name="tags" value="{{ tags_text }}">
+    <label>Image URLs (one per line, max 8, https://…)</label><textarea name="images" rows="4">{{ images_text }}</textarea>
+  </section>
+  <section class="card">
+    <h2>Price & stock</h2>
+    <div class="two">
+      <div><label>MRP (₹, incl. GST) *</label><input name="mrp" type="number" step=".01" min="0.01" value="{{ product.mrp|default:'' }}" required></div>
+      <div><label>Cost floor (₹)</label><input name="cost_floor" type="number" step=".01" min="1" value="{{ product.cost_floor|default:'1' }}"><small class="muted">Discounts never go below this</small></div>
+    </div>
+    <div class="three">
+      <div><label>Stock *</label><input name="stock_qty" type="number" min="0" value="{{ product.stock_qty|default:'0' }}" required></div>
+      <div><label>MOQ</label><input name="moq" type="number" min="1" value="{{ product.moq|default:'1' }}"></div>
+      <div><label>Reorder at</label><input name="reorder_threshold" type="number" min="0" value="{{ product.reorder_threshold|default:'5' }}"></div>
+    </div>
+    {% if product.reserved_qty %}<p class="muted small">{{ product.reserved_qty }} unit(s) are reserved in checkouts right now.</p>{% endif %}
+    <div class="three">
+      <div><label>GST %</label><select name="gst_rate">{% for r in gst_rates %}<option {% if r == product.gst_rate|stringformat:"s" %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></div>
+      <div><label>HSN</label><input name="hsn" value="{{ product.hsn|default:'' }}"></div>
+      <div><label>Country of origin</label><input name="country_of_origin" value="{{ product.country_of_origin|default:'India' }}"></div>
+    </div>
+    <h3>Shipping size</h3>
+    <div class="four">
+      <div><label>Weight kg</label><input name="weight_kg" type="number" step=".01" min="0" value="{{ product.weight_kg|default:'0' }}"></div>
+      <div><label>Length cm</label><input name="length_cm" type="number" step=".1" min="0" value="{{ product.length_cm|default:'0' }}"></div>
+      <div><label>Width cm</label><input name="width_cm" type="number" step=".1" min="0" value="{{ product.width_cm|default:'0' }}"></div>
+      <div><label>Height cm</label><input name="height_cm" type="number" step=".1" min="0" value="{{ product.height_cm|default:'0' }}"></div>
+    </div>
+    <h3>Flags</h3>
+    <label class="check"><input type="checkbox" name="is_returnable" {% if product.is_returnable %}checked{% endif %}> Returnable</label>
+    <label class="check"><input type="checkbox" name="is_customized" {% if product.is_customized %}checked{% endif %}> Customized (no COD, damage-only returns)</label>
+    <label class="check"><input type="checkbox" name="is_perishable" {% if product.is_perishable %}checked{% endif %}> Perishable</label>
+    <label class="check"><input type="checkbox" name="is_fragile" {% if product.is_fragile %}checked{% endif %}> Fragile</label>
+  </section>
+  <section class="card span-2">
+    <h2>Advanced (JSON)</h2>
+    <div class="three">
+      <div><label>Attributes</label><textarea name="attributes_json" rows="7" class="mono">{{ attributes_json }}</textarea><small class="muted">e.g. {"Material": "Cotton"}</small></div>
+      <div><label>Variants</label><textarea name="variants_json" rows="7" class="mono">{{ variants_json }}</textarea><small class="muted">e.g. [{"label": "Size M", "sku": "NAV-001-M", "stock_qty": 10}]</small></div>
+      <div><label>Quantity tier prices</label><textarea name="tier_prices_json" rows="7" class="mono">{{ tier_prices_json }}</textarea><small class="muted">e.g. [{"min_qty": 50, "unit_price": 399}]</small></div>
+    </div>
+  </section>
+  <div class="span-2 form-actions"><button class="btn">{% if product.id %}Save changes{% else %}Create product{% endif %}</button><a href="{% url 'admin_products' %}">Cancel</a></div>
+</form>
+{% endblock %}

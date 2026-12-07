@@ -1,0 +1,26 @@
+{% load static %}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{% block title %}Creative Corner{% endblock %}</title><link rel="stylesheet" href="{% static 'css/style.css' %}">{% if brand_favicon_v %}<link rel="icon" href="{% url 'brand_asset' 'favicon' %}?v={{ brand_favicon_v }}">{% endif %}</head><body>
+<div class="topline">Thoughtful gifts. Beautiful celebrations. <span>Made for every occasion</span></div>
+<header class="site-header">
+  <div class="hdr">
+    <a class="brand" href="/">{% if brand_logo_v %}<img class="brand-logo" src="{% url 'brand_asset' 'logo' %}?v={{ brand_logo_v }}" alt="{{ store_name }}">{% else %}creative<span>corner.</span>{% endif %}</a>
+    <form class="hdr-search" action="/search/" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input name="q" value="{{ request.GET.q|default:'' }}" placeholder="Search gifts, hampers, packaging…" aria-label="Search"><button>Search</button></form>
+    <nav class="hdr-links" aria-label="Main"><a href="/search/">Shop</a><a href="/bulk-inquiry/">Bulk orders</a></nav>
+    <div class="hdr-actions">
+      {% if request.session.user_id %}<a class="icon-btn" href="/wishlist/" title="Wishlist" aria-label="Wishlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></a>{% endif %}
+      <a class="icon-btn" href="/cart/" title="Cart" aria-label="Cart, {{ cart_count|default:0 }} items"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>{% if cart_count %}<span class="count">{{ cart_count }}</span>{% endif %}</a>
+      {% if request.session.user_id %}
+      <details class="acct">
+        <summary><span class="avatar">{{ user_first_name|first|upper }}</span><span class="acct-name">Hi, {{ user_first_name }}</span><i class="caret"></i></summary>
+        <div class="acct-menu">
+          <p>Signed in as<b>{{ request.session.user_name }}</b></p>
+          <a href="/account/">My account</a><a href="/orders/">My orders</a><a href="/wishlist/">Wishlist</a>
+          <a href="/logout/" class="logout">Log out</a>
+        </div>
+      </details>
+      {% else %}<a class="btn-login" href="/login/">Log in</a>{% endif %}
+    </div>
+  </div>
+</header>
+{% if messages %}<div class="messages">{% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+<main>{% block content %}{% endblock %}</main><footer><div class="brand">{% if brand_logo_v %}<img class="brand-logo" src="{% url 'brand_asset' 'logo' %}?v={{ brand_logo_v }}" alt="{{ store_name }}">{% else %}creative<span>corner.</span>{% endif %}</div><p>Gifts, festive essentials and packaging for moments worth celebrating.</p><p><a href="/help/">Help & policies</a> · <a href="/privacy/">Privacy notice</a> · <a href="/bulk-inquiry/">Corporate inquiries</a></p><small>© 2026 Creative Corner · {{ grievance_officer_name }} {{ grievance_officer_email }}</small></footer><script>document.addEventListener("click",function(e){document.querySelectorAll("details.acct[open]").forEach(function(d){if(!d.contains(e.target))d.removeAttribute("open")})});</script></body></html>

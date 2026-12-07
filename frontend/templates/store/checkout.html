@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% block content %}<section class="section narrow"><p class="eyebrow">ALMOST YOURS</p><h1>Delivery details</h1>
+<form method="post" class="checkout-form">{% csrf_token %}
+{% if addresses %}
+  <label>Deliver to</label>
+  <select name="address_id" id="address-pick">
+    {% for a in addresses %}<option value="{{ a.id }}" {% if a.is_default or forloop.first %}selected{% endif %}>{{ a.name }}, {{ a.address }}, {{ a.city }} {{ a.pincode }}</option>{% endfor %}
+    <option value="">+ Use a new address</option>
+  </select>
+{% endif %}
+<div id="new-address" {% if addresses %}hidden{% endif %}>
+  <label>Recipient name</label><input name="name" value="{{ user.name }}" data-req>
+  <label>Mobile number</label><input name="phone" value="{{ user.phone }}" maxlength="10" inputmode="numeric" data-req>
+  <label>Address</label><textarea name="address" data-req></textarea>
+  <label>Landmark</label><input name="landmark">
+  <div class="two">
+    <div><label>City</label><input name="city" data-req></div>
+    <div><label>State</label><select name="state" data-req><option value="">Select state</option>{% for s in states %}<option>{{ s }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="two">
+    <div><label>PIN code</label><input name="pincode" maxlength="6" inputmode="numeric" data-req></div>
+    <div><label>GSTIN (optional, for business invoice)</label><input name="gstin" maxlength="15"></div>
+  </div>
+</div>
+<label>Payment method</label>
+<select name="payment_method">
+  {% if razorpay_enabled %}<option value="Razorpay">Pay online (UPI, cards, netbanking)</option>{% endif %}
+  {% if cod_enabled %}<option value="COD">Cash on Delivery (selected PIN codes only)</option>{% endif %}
+</select>
+{% if not razorpay_enabled and not cod_enabled %}<p class="message error">Checkout is temporarily unavailable. Please contact the store.</p>{% endif %}
+<div class="totals">
+  <p>Items <b>₹{{ totals.subtotal }}</b></p>
+  {% if totals.coupon_discount %}<p>Coupon {{ coupon.code }} <b>−₹{{ totals.coupon_discount }}</b></p>{% endif %}
+  <p>Shipping <b>{% if totals.shipping %}₹{{ totals.shipping }}{% else %}FREE{% endif %}</b></p>
+  {% if totals.gift_wrap %}<p>Gift wrap <b>₹{{ totals.gift_wrap }}</b></p>{% endif %}
+  <h2>Total <b>₹{{ totals.grand_total }}</b></h2>
+</div>
+<button class="btn full" {% if not razorpay_enabled and not cod_enabled %}disabled{% endif %}>Place order</button>
+<small>Delivery is coordinated by the Creative Corner team; tracking details appear in your orders once shipped.</small>
+</form></section>
+<script>
+(function(){const pick=document.getElementById("address-pick"),box=document.getElementById("new-address");
+function sync(){const show=!pick||!pick.value;box.hidden=!show;box.querySelectorAll("[data-req]").forEach(el=>el.required=show)}
+if(pick)pick.addEventListener("change",sync);sync()})();
+</script>{% endblock %}

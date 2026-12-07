@@ -1,0 +1,37 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>{% block title %}Admin{% endblock %} · {{ store_name }} Admin</title>
+  <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+  {% if brand_favicon_v %}<link rel="icon" href="{% url 'brand_asset' 'favicon' %}?v={{ brand_favicon_v }}">{% endif %}
+</head>
+<body class="adm">
+  <input type="checkbox" id="nav-toggle" class="nav-toggle" hidden>
+  <aside class="adm-side">
+    <a class="adm-brand" href="{% url 'admin_dashboard' %}">{% if brand_logo_v %}<img class="brand-logo" src="{% url 'brand_asset' 'logo' %}?v={{ brand_logo_v }}" alt="{{ store_name }}">{% else %}creative<span>corner.</span>{% endif %}<small>Admin panel</small></a>
+    <nav class="adm-nav">
+      {% for item in nav %}
+        <a href="{{ item.url }}" class="{% if item.active %}active{% endif %}"><i>{{ item.icon }}</i><span>{{ item.label }}</span>{% if item.badge %}<b class="badge">{{ item.badge }}</b>{% endif %}</a>
+      {% endfor %}
+    </nav>
+    <div class="adm-side-foot">
+      <a href="{% url 'home' %}" target="_blank" rel="noopener">↗ View store</a>
+    </div>
+  </aside>
+  <div class="adm-main">
+    <header class="adm-top">
+      <label for="nav-toggle" class="adm-burger" aria-label="Menu">☰</label>
+      <h1>{% block heading %}{% endblock %}</h1>
+      <div class="adm-user">
+        <span><b>{{ staff.name }}</b><small>{{ role_label }}</small></span>
+        <a class="btn ghost sm" href="{% url 'admin_logout' %}">Sign out</a>
+      </div>
+    </header>
+    {% if messages %}<div class="adm-messages">{% for message in messages %}<div class="msg {{ message.tags }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+    <main class="adm-content">{% block content %}{% endblock %}</main>
+  </div>
+</body>
+</html>

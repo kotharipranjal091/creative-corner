@@ -1,0 +1,18 @@
+{% extends "adminpanel/base.html" %}
+{% block title %}Audit trail{% endblock %}{% block heading %}Audit trail{% endblock %}
+{% block content %}
+<form class="filters" method="get">
+  <input name="action" value="{{ f.action }}" placeholder="Action contains…">
+  <select name="entity"><option value="">All areas</option>{% for e in entities %}<option {% if f.entity == e %}selected{% endif %}>{{ e }}</option>{% endfor %}</select>
+  <button class="btn sm">Filter</button>
+  <a href="?{% if f.action %}action={{ f.action|urlencode }}&{% endif %}{% if f.entity %}entity={{ f.entity|urlencode }}&{% endif %}export=csv">Export CSV</a>
+</form>
+<div class="card flush">
+<table class="tbl small">
+  <tr><th>When</th><th>Who</th><th>Action</th><th>Item</th><th>Details</th></tr>
+  {% for x in rows %}
+  <tr><td>{{ x.created_at|date:"d M Y, H:i:s" }}</td><td>{{ x.actor_name }}</td><td class="mono">{{ x.action }}</td><td>{{ x.entity }}<small class="mono">{{ x.entity_id }}</small></td><td class="mono wrap">{% if x.details %}{{ x.details }}{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="5" class="muted">Nothing recorded.</td></tr>{% endfor %}
+</table>
+</div>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "adminpanel/base.html" %}
+{% block title %}Staff access{% endblock %}{% block heading %}Staff access{% endblock %}
+{% block content %}
+<div class="grid-2 wide-left">
+  <section class="card flush">
+    <table class="tbl">
+      <tr><th>Name</th><th>Role</th><th>Active</th><th></th></tr>
+      {% for x in staff_rows %}
+      <tr class="{% if not x.is_active %}dim{% endif %}">
+        <td><b>{{ x.name }}</b><small>{{ x.email }}{% if x.must_reset_password %} · invite pending{% endif %}</small></td>
+        {% if x.role == "superadmin" %}
+          <td>{{ x.role_label }}</td><td>Yes</td><td></td>
+        {% else %}
+        <td colspan="3">
+          <form method="post" action="{% url 'update_staff' x.id %}" class="row-form">{% csrf_token %}
+            <select name="role">
+              <option value="admin" {% if x.role == "admin" %}selected{% endif %}>Store admin</option>
+              <option value="merchandiser" {% if x.role == "merchandiser" %}selected{% endif %}>Merchandiser</option>
+              <option value="fulfillment" {% if x.role == "fulfillment" %}selected{% endif %}>Fulfillment</option>
+            </select>
+            <label class="check"><input type="checkbox" name="is_active" {% if x.is_active %}checked{% endif %}> Active</label>
+            <button class="btn sm">Save</button>
+          </form>
+        </td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </table>
+  </section>
+  <section class="card">
+    <h2>Invite a staff member</h2>
+    <form method="post" class="stack-form">{% csrf_token %}
+      <label>Name *</label><input name="name" required>
+      <label>Email *</label><input name="email" type="email" required>
+      <label>Phone</label><input name="phone">
+      <label>Role</label>
+      <select name="role">
+        <option value="admin">Store admin: everything except staff</option>
+        <option value="merchandiser">Merchandiser: products, categories, offers</option>
+        <option value="fulfillment">Fulfillment: orders & packing</option>
+      </select>
+      <button class="btn">Send invitation</button>
+    </form>
+    <p class="muted small">They get an email link to set their password, then sign in at /admin-panel/login/.</p>
+  </section>
+</div>
+{% endblock %}

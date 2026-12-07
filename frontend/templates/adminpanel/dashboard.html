@@ -1,0 +1,46 @@
+{% extends "adminpanel/base.html" %}
+{% block title %}Dashboard{% endblock %}{% block heading %}Dashboard{% endblock %}
+{% block content %}
+<div class="stats">
+  <div class="stat"><small>Orders today</small><b>{{ stats.orders_today }}</b></div>
+  <div class="stat"><small>Revenue today</small><b>₹{{ stats.revenue_today|floatformat:2 }}</b></div>
+  <div class="stat"><small>Open orders</small><b>{{ stats.open_orders }}</b></div>
+  <div class="stat"><small>Active products</small><b>{{ stats.products }}</b></div>
+  <div class="stat"><small>Customers</small><b>{{ stats.customers }}</b></div>
+</div>
+
+{% if can.admin %}
+<div class="todo">
+  {% if stats.returns %}<a href="{% url 'admin_returns' %}">↺ {{ stats.returns }} return request{{ stats.returns|pluralize }} waiting</a>{% endif %}
+  {% if stats.reviews %}<a href="{% url 'admin_returns' %}">★ {{ stats.reviews }} review{{ stats.reviews|pluralize }} to moderate</a>{% endif %}
+  {% if stats.inquiries %}<a href="{% url 'admin_inquiries' %}">✉ {{ stats.inquiries }} new bulk inquir{{ stats.inquiries|pluralize:"y,ies" }}</a>{% endif %}
+  {% if not cod.cod_enabled %}<a href="{% url 'admin_cod' %}" class="warn">₹ Cash on Delivery is switched OFF</a>
+  {% elif not cod_pins %}<a href="{% url 'admin_cod' %}" class="warn">₹ No PIN codes allowed for COD yet, so customers can't choose COD</a>{% endif %}
+</div>
+{% endif %}
+
+<div class="grid-2">
+  {% if can.fulfil %}
+  <section class="card">
+    <div class="card-head"><h2>Recent orders</h2><a href="{% url 'admin_orders' %}">All orders →</a></div>
+    <table class="tbl">
+      <tr><th>Order</th><th>Customer</th><th>Total</th><th>Status</th></tr>
+      {% for o in recent_orders %}
+      <tr><td><a href="{% url 'admin_order_detail' o.id %}">{{ o.order_number }}</a><small>{{ o.created_at|date:"d M, h:i A" }}</small></td><td>{{ o.customer_name }}</td><td>₹{{ o.pricing.grand_total }}</td><td><span class="st st-{{ o.status|slugify }}">{{ o.status }}</span></td></tr>
+      {% empty %}<tr><td colspan="4" class="muted">No orders yet.</td></tr>{% endfor %}
+    </table>
+  </section>
+  {% endif %}
+  {% if can.catalog %}
+  <section class="card">
+    <div class="card-head"><h2>Low stock</h2><a href="{% url 'admin_products' %}?state=low">See all →</a></div>
+    <table class="tbl">
+      <tr><th>Product</th><th>SKU</th><th>Left</th></tr>
+      {% for p in low_stock %}
+      <tr><td><a href="{% url 'admin_edit_product' p.id %}">{{ p.name }}</a></td><td>{{ p.sku }}</td><td><b class="danger">{{ p.stock_qty }}</b></td></tr>
+      {% empty %}<tr><td colspan="3" class="muted">Everything is well stocked.</td></tr>{% endfor %}
+    </table>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

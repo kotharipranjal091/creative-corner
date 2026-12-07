@@ -1,0 +1,97 @@
+{% extends "adminpanel/base.html" %}
+{% block title %}Offers & coupons{% endblock %}{% block heading %}Offers & coupons{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="card-head"><h2>Festive events</h2></div>
+  <table class="tbl">
+    <tr><th>Event</th><th>Discount</th><th>Runs (IST)</th><th>Priority</th><th>Status</th><th></th></tr>
+    {% for e in events %}
+    <tr class="{% if not e.active %}dim{% endif %}">
+      <td><b>{{ e.name }}</b><small>{{ e.category_slugs|join:", " }}{% if e.product_ids %} · {{ e.product_ids|length }} product(s){% endif %}</small></td>
+      <td>{% if e.discount_type == "flat" %}₹{{ e.discount_value }} off{% else %}{{ e.discount_value }}% off{% if e.discount_cap %} (max ₹{{ e.discount_cap }}){% endif %}{% endif %}</td>
+      <td>{{ e.start_at|date:"d M Y H:i" }} → {{ e.end_at|date:"d M Y H:i" }}</td>
+      <td>{{ e.priority }}</td>
+      <td>{% if not e.active %}<span class="st">Off</span>{% elif e.end_at < now %}<span class="st">Ended</span>{% elif e.start_at > now %}<span class="st st-processing">Scheduled</span>{% else %}<span class="st st-confirmed">Live</span>{% endif %}</td>
+      <td class="actions"><a href="{% url 'event_page' e.slug %}" target="_blank">View</a><form method="post" action="{% url 'toggle_event' e.id %}">{% csrf_token %}<button class="link">{% if e.active %}Turn off{% else %}Turn on{% endif %}</button></form></td>
+    </tr>
+    {% empty %}<tr><td colspan="6" class="muted">No events yet.</td></tr>{% endfor %}
+  </table>
+  <details class="add"><summary>+ Create or update an event</summary>
+    <p class="muted small">Saving an event with the same name updates it.</p>
+    <form method="post" action="{% url 'save_event' %}" class="form-grid">{% csrf_token %}
+      <div><label>Event name *</label><input name="name" required></div>
+      <div class="two"><div><label>Starts (IST) *</label><input name="start_at" type="datetime-local" required></div><div><label>Ends (IST) *</label><input name="end_at" type="datetime-local" required></div></div>
+      <div class="three">
+        <div><label>Discount type</label><select name="discount_type"><option value="percent">Percentage off</option><option value="flat">Flat ₹ off</option><option value="capped_percent">Percentage with ₹ cap</option></select></div>
+        <div><label>Value *</label><input name="discount_value" type="number" step=".01" min="0.01" required></div>
+        <div><label>Cap ₹ (for capped)</label><input name="discount_cap" type="number" step=".01" min="0"></div>
+      </div>
+      <div><label>Priority (higher wins)</label><input name="priority" type="number" value="1"></div>
+      <div><label>Target categories</label><select name="category_slugs" multiple size="6">{% for c in categories %}<option value="{{ c.slug }}">{{ c.name }}</option>{% endfor %}</select><small class="muted">Ctrl/Cmd-click to pick several</small></div>
+      <div><label>Target product IDs (comma separated, optional)</label><input name="product_ids_csv" placeholder="Copy IDs from the Products page"></div>
+      <div class="two"><div><label>Desktop banner URL</label><input name="desktop_banner" placeholder="https://…"></div><div><label>Mobile banner URL</label><input name="mobile_banner" placeholder="https://…"></div></div>
+      {% if can.superadmin %}<label class="check"><input type="checkbox" name="override_discount_cap"> Allow more than 60% off (superadmin override)</label>{% endif %}
+      <div class="span-2"><button class="btn">Save event</button></div>
+    </form>
+  </details>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>Combo / bundle offers</h2></div>
+  <table class="tbl">
+    <tr><th>Bundle</th><th>Products</th><th>Discount</th><th>Status</th><th></th></tr>
+    {% for b in bundles %}
+    <tr class="{% if not b.active %}dim{% endif %}"><td><b>{{ b.name }}</b></td><td>{{ b.product_ids|length }}</td>
+      <td>{% if b.discount_type == "flat" %}₹{{ b.discount_value }} off per combo{% else %}{{ b.discount_value }}% off{% endif %}</td>
+      <td>{% if b.active %}<span class="st st-confirmed">On</span>{% else %}<span class="st">Off</span>{% endif %}</td>
+      <td><form method="post" action="{% url 'toggle_bundle' b.id %}">{% csrf_token %}<button class="link">{% if b.active %}Turn off{% else %}Turn on{% endif %}</button></form></td></tr>
+    {% empty %}<tr><td colspan="5" class="muted">No bundles yet.</td></tr>{% endfor %}
+  </table>
+  <details class="add"><summary>+ Create a bundle</summary>
+    <form method="post" action="{% url 'save_bundle' %}" class="form-grid">{% csrf_token %}
+      <div><label>Bundle name *</label><input name="name" required></div>
+      <div><label>Product IDs (comma separated, 2 or more) *</label><input name="product_ids_csv" required></div>
+      <div class="two"><div><label>Discount type</label><select name="discount_type"><option value="percent">Percentage</option><option value="flat">Flat ₹ off per combo</option></select></div><div><label>Value *</label><input name="discount_value" type="number" step=".01" min="0.01" required></div></div>
+      <div class="span-2"><button class="btn">Create bundle</button></div>
+    </form>
+  </details>
+</section>
+
+{% if can.admin %}
+<section class="card">
+  <div class="card-head"><h2>Coupons</h2></div>
+  <table class="tbl">
+    <tr><th>Code</th><th>Discount</th><th>Min. cart</th><th>Used</th><th>Valid (IST)</th><th>Status</th><th></th></tr>
+    {% for c in coupons %}
+    <tr class="{% if not c.active %}dim{% endif %}">
+      <td><b class="mono">{{ c.code }}</b>{% if c.allow_event_stacking %}<small>stacks with events</small>{% endif %}</td>
+      <td>{% if c.discount_type == "flat" %}₹{{ c.discount_value }} off order{% else %}{{ c.discount_value }}%{% if c.discount_cap %} (max ₹{{ c.discount_cap }}){% endif %}{% endif %}</td>
+      <td>₹{{ c.min_cart_value|default:"0" }}</td><td>{{ c.used_count }} / {{ c.usage_limit }}</td>
+      <td>{% if c.starts_at %}{{ c.starts_at|date:"d M Y" }}{% else %}now{% endif %} → {% if c.ends_at %}{{ c.ends_at|date:"d M Y" }}{% else %}no end{% endif %}</td>
+      <td>{% if c.active %}<span class="st st-confirmed">On</span>{% else %}<span class="st">Off</span>{% endif %}</td>
+      <td><form method="post" action="{% url 'toggle_coupon' c.id %}">{% csrf_token %}<button class="link">{% if c.active %}Turn off{% else %}Turn on{% endif %}</button></form></td>
+    </tr>
+    {% empty %}<tr><td colspan="7" class="muted">No coupons yet.</td></tr>{% endfor %}
+  </table>
+  <details class="add"><summary>+ Create a coupon</summary>
+    <form method="post" action="{% url 'save_coupon' %}" class="form-grid">{% csrf_token %}
+      <div><label>Code *</label><input name="code" required placeholder="DIWALI10"></div>
+      <div class="three">
+        <div><label>Type</label><select name="discount_type"><option value="percent">Percentage</option><option value="flat">Flat ₹ off order</option></select></div>
+        <div><label>Value *</label><input name="discount_value" type="number" step=".01" min="0.01" required></div>
+        <div><label>Max discount ₹</label><input name="discount_cap" type="number" step=".01" min="0"></div>
+      </div>
+      <div class="three">
+        <div><label>Minimum cart ₹</label><input name="min_cart_value" type="number" step=".01" min="0" value="0"></div>
+        <div><label>Total uses</label><input name="usage_limit" type="number" min="1" value="100"></div>
+        <div><label>Uses per customer</label><input name="per_user_limit" type="number" min="1" value="1"></div>
+      </div>
+      <div class="two"><div><label>Starts (IST)</label><input name="starts_at" type="datetime-local"></div><div><label>Ends (IST)</label><input name="ends_at" type="datetime-local"></div></div>
+      <label class="check"><input type="checkbox" name="allow_event_stacking"> Can be combined with festive event prices</label>
+      {% if can.superadmin %}<label class="check"><input type="checkbox" name="override_discount_cap"> Allow more than 60% off (superadmin override)</label>{% endif %}
+      <div class="span-2"><button class="btn">Create coupon</button></div>
+    </form>
+  </details>
+</section>
+{% endif %}
+{% endblock %}

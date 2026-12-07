@@ -1,0 +1,1 @@
+{% extends "base.html" %}{% block content %}<section class="auth-card"><h1>Cancel {{ order.order_number }}?</h1><form method="post">{% csrf_token %}<label>Reason</label><textarea name="reason"></textarea><button class="btn full">Confirm cancellation</button></form></section>{% endblock %}

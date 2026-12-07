@@ -1,0 +1,54 @@
+{% extends "adminpanel/base.html" %}
+{% block title %}Orders{% endblock %}{% block heading %}Orders{% endblock %}
+{% block content %}
+<form class="filters" method="get">
+  <input name="q" value="{{ f.q }}" placeholder="Order no., customer or phone">
+  <select name="status">
+    <option value="">All statuses</option>
+    <option value="open" {% if f.status == "open" %}selected{% endif %}>Open (to fulfil)</option>
+    {% for s in statuses %}<option {% if f.status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+  </select>
+  <select name="payment_method">
+    <option value="">All payments</option>
+    <option {% if f.payment_method == "COD" %}selected{% endif %}>COD</option>
+    <option {% if f.payment_method == "Razorpay" %}selected{% endif %}>Razorpay</option>
+  </select>
+  <button class="btn sm">Filter</button>
+  {% if f %}<a href="{% url 'admin_orders' %}">Clear</a>{% endif %}
+</form>
+<p class="muted small">Delivery is manual: enter the courier and AWB/tracking number when you mark an order Shipped.</p>
+
+<div class="card flush">
+<table class="tbl">
+  <tr><th>Order</th><th>Customer</th><th>Payment</th><th>Total</th><th>Status</th><th>Next step</th></tr>
+  {% for o in orders %}
+  <tr>
+    <td><a href="{% url 'admin_order_detail' o.id %}"><b>{{ o.order_number }}</b></a><small>{{ o.created_at|date:"d M Y, h:i A" }}</small></td>
+    <td>{{ o.customer_name }}<small>{{ o.shipping_address.city }} {{ o.shipping_address.pincode }}</small></td>
+    <td>{{ o.payment_method }}<small>{{ o.payment_status }}</small></td>
+    <td>₹{{ o.pricing.grand_total }}</td>
+    <td><span class="st st-{{ o.status|slugify }}">{{ o.status }}</span></td>
+    <td>
+      {% if o.next_statuses %}
+      <form method="post" action="{% url 'update_order_status' o.id %}" class="row-form">{% csrf_token %}
+        <select name="status" onchange="this.form.classList.toggle('shipping', this.value==='Shipped')">
+          {% for s in o.next_statuses %}<option>{{ s }}</option>{% endfor %}
+        </select>
+        <span class="ship-fields">
+          <input name="carrier" placeholder="Courier">
+          <input name="awb" placeholder="AWB / tracking no.">
+          <input name="edd" type="date" title="Expected delivery">
+          <input name="tracking_url" placeholder="Tracking URL (optional)">
+        </span>
+        <input name="remarks" placeholder="Note (optional)">
+        <button class="btn sm" onclick="return this.form.status.value!=='Cancelled' || confirm('Cancel this order? Stock is restored and prepaid orders are refunded.')">Update</button>
+      </form>
+      {% else %}<span class="muted small">—</span>{% endif %}
+      <a class="small" href="{% url 'packing_slip' o.id %}" target="_blank">Packing slip</a>
+    </td>
+  </tr>
+  {% empty %}<tr><td colspan="6" class="muted">No orders match.</td></tr>{% endfor %}
+</table>
+</div>
+<script>document.querySelectorAll('.row-form select[name=status]').forEach(s=>s.form.classList.toggle('shipping',s.value==='Shipped'))</script>
+{% endblock %}

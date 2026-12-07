@@ -1,0 +1,30 @@
+{% extends "adminpanel/base.html" %}
+{% block title %}Categories{% endblock %}{% block heading %}Categories{% endblock %}
+{% block content %}
+<div class="grid-2 wide-left">
+  <section class="card flush">
+    <table class="tbl">
+      <tr><th>#</th><th>Category</th><th>Slug</th><th>Products</th><th>Status</th><th></th></tr>
+      {% for c in categories %}
+      <tr class="{% if not c.active %}dim{% endif %}">
+        <td>{{ c.display_order }}</td><td><b>{{ c.name }}</b>{% if c.parent_slug %}<small>under {{ c.parent_slug }}</small>{% endif %}</td><td class="mono">{{ c.slug }}</td><td>{{ c.product_count }}</td>
+        <td>{% if c.active %}<span class="st st-confirmed">Visible</span>{% else %}<span class="st">Hidden</span>{% endif %}</td>
+        <td><form method="post" action="{% url 'toggle_category' c.id %}">{% csrf_token %}<button class="link">{% if c.active %}Hide{% else %}Show{% endif %}</button></form></td>
+      </tr>
+      {% empty %}<tr><td colspan="6" class="muted">No categories yet.</td></tr>{% endfor %}
+    </table>
+  </section>
+  <section class="card">
+    <h2>Add or update a category</h2>
+    <p class="muted small">Using an existing slug updates that category.</p>
+    <form method="post" action="{% url 'save_category' %}" class="stack-form">{% csrf_token %}
+      <label>Name *</label><input name="name" required>
+      <label>Slug (optional)</label><input name="slug" placeholder="auto from name">
+      <label>Parent category slug (optional)</label><input name="parent_slug">
+      <label>Banner image URL</label><input name="banner_image" placeholder="https://…">
+      <label>Display order</label><input name="display_order" type="number" value="0">
+      <button class="btn">Save category</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

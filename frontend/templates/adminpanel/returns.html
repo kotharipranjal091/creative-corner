@@ -1,0 +1,52 @@
+{% extends "adminpanel/base.html" %}
+{% block title %}Returns & reviews{% endblock %}{% block heading %}Returns & reviews{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>1 · New return requests <span class="muted">({{ pending|length }})</span></h2>
+  {% for r in pending %}
+  <div class="item">
+    <div><b><a href="{% url 'admin_order_detail' r.order_id %}">{{ r.order_number|default:r.order_id }}</a></b> · {{ r.reason }} <small>{{ r.created_at|date:"d M Y, h:i A" }}</small>
+      {% if r.details %}<p>{{ r.details }}</p>{% endif %}
+      {% if r.evidence_id or r.evidence_file %}<a href="{% url 'return_evidence' r.id %}" target="_blank">View evidence photo</a>{% endif %}</div>
+    <form method="post" action="{% url 'moderate_return' r.id %}" class="row-form">{% csrf_token %}
+      <input name="remarks" placeholder="Note to customer (optional)">
+      <button name="status" value="Return Approved" class="btn sm">Approve</button>
+      <button name="status" value="Return Rejected" class="btn sm ghost" onclick="return confirm('Reject this return?')">Reject</button>
+    </form>
+  </div>
+  {% empty %}<p class="muted">No new return requests.</p>{% endfor %}
+</section>
+
+<section class="card">
+  <h2>2 · Approved, awaiting item & quality check <span class="muted">({{ approved|length }})</span></h2>
+  {% for r in approved %}
+  <div class="item">
+    <div><b><a href="{% url 'admin_order_detail' r.order_id %}">{{ r.order_number|default:r.order_id }}</a></b> · {{ r.reason }} <small>approved {{ r.reviewed_at|date:"d M Y" }}</small></div>
+    <form method="post" action="{% url 'moderate_return' r.id %}" class="row-form">{% csrf_token %}
+      <button name="status" value="Returned" class="btn sm" onclick="return confirm('Item received and QC passed? Stock is restored and online payments are refunded.')">Received & QC passed: refund</button>
+    </form>
+  </div>
+  {% empty %}<p class="muted">Nothing waiting for quality check.</p>{% endfor %}
+  <p class="muted small">COD refunds are marked "refund due" and must be paid manually.</p>
+</section>
+
+{% if history %}
+<section class="card">
+  <h2>Recently closed</h2>
+  <table class="tbl">{% for r in history %}<tr><td>{{ r.order_number|default:r.order_id }}</td><td>{{ r.reason }}</td><td><span class="st st-{{ r.status|slugify }}">{{ r.status }}</span></td><td>{{ r.reviewed_at|date:"d M Y" }}</td></tr>{% endfor %}</table>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Reviews to moderate <span class="muted">({{ reviews|length }})</span></h2>
+  {% for r in reviews %}
+  <div class="item">
+    <div><b>{{ r.rating }}★ · {{ r.title|default:"(no title)" }}</b> <small>{{ r.product_name }} · by {{ r.customer_name|default:"customer" }}</small><p>{{ r.body }}</p></div>
+    <form method="post" action="{% url 'moderate_review' r.id %}" class="row-form">{% csrf_token %}
+      <button name="status" value="approved" class="btn sm">Publish</button>
+      <button name="status" value="rejected" class="btn sm ghost">Reject</button>
+    </form>
+  </div>
+  {% empty %}<p class="muted">No reviews waiting.</p>{% endfor %}
+</section>
+{% endblock %}

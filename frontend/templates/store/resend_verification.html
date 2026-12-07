@@ -1,0 +1,1 @@
+{% extends "base.html" %}{% block content %}<section class="auth-card"><h1>Resend verification</h1><form method="post">{% csrf_token %}<label>Email address</label><input type="email" name="email" required><button class="btn full">Send verification link</button></form></section>{% endblock %}
