@@ -19,7 +19,7 @@ from django.views.decorators.http import require_POST
 from .db import db, ensure_indexes_once
 from .auth import (user_doc, role_required, start_login, end_all_sessions, is_staff, STAFF_ROLES, ROLE_LABELS)
 from .services import (now, oid, audit, email_user, create_token, record_order_transition, calculate_gst, store_invoice,
-    refund_paid_order, restore_stock, cancel_order_and_restock, safe_url, to_decimal, cod_settings, ORDER_TRANSITIONS)
+    refund_paid_order, restore_stock, cancel_order_and_restock, safe_url, save_upload, to_decimal, cod_settings, ORDER_TRANSITIONS)
 
 IST = ZoneInfo("Asia/Kolkata")
 ALL = STAFF_ROLES
@@ -323,6 +323,7 @@ def save_product(request):
         bad = [x for x in images if not safe_url(x)]
         if bad:
             raise ValueError("Image URLs must start with http:// or https://")
+        images += [save_upload(f, "products") for f in request.FILES.getlist("image_files")]
         variants = _json_field(post, "variants_json", list)
         tiers = _json_field(post, "tier_prices_json", list)
         doc = {"name": name, "sku": post.get("sku", "").strip() or (existing or {}).get("sku") or secrets.token_hex(4).upper(),
@@ -482,6 +483,11 @@ def save_category(request):
         messages.error(request, "Category name is required."); return redirect("admin_categories")
     slug = request.POST.get("slug", "").strip() or slugify(name)
     banner = request.POST.get("banner_image", "").strip()
+    try:
+        if request.FILES.get("banner_file"):
+            banner = save_upload(request.FILES["banner_file"], "categories")
+    except ValueError as exc:
+        messages.error(request, str(exc)); return redirect("admin_categories")
     if banner and not safe_url(banner):
         messages.error(request, "Banner image URL must start with http:// or https://"); return redirect("admin_categories")
     try:
@@ -540,6 +546,7 @@ def save_event(request):
         for field in ("desktop_banner", "mobile_banner"):
             if request.POST.get(field, "").strip() and not safe_url(request.POST[field]):
                 raise ValueError("Banner URLs must start with http:// or https://")
+        uploaded = {f: save_upload(request.FILES[f + "_file"], "banners") for f in ("desktop_banner", "mobile_banner") if request.FILES.get(f + "_file")}
         product_ids = [x.strip() for x in request.POST.get("product_ids_csv", "").split(",") if x.strip()]
         if any(not oid(x) for x in product_ids):
             raise ValueError("Product IDs must be valid product IDs (copy them from the Products page).")
@@ -549,7 +556,7 @@ def save_event(request):
             "priority": int_field(request.POST, "priority", 1, label="Priority"),
             "override_discount_cap": request.staff.get("role") == "superadmin" and request.POST.get("override_discount_cap") == "on",
             "category_slugs": request.POST.getlist("category_slugs"), "product_ids": product_ids,
-            "desktop_banner": safe_url(request.POST.get("desktop_banner")), "mobile_banner": safe_url(request.POST.get("mobile_banner")), "updated_at": now()}
+            "desktop_banner": uploaded.get("desktop_banner") or safe_url(request.POST.get("desktop_banner")), "mobile_banner": uploaded.get("mobile_banner") or safe_url(request.POST.get("mobile_banner")), "updated_at": now()}
         if not event["category_slugs"] and not product_ids:
             raise ValueError("Choose at least one category or product for the event.")
         db().events.update_one({"slug": slug}, {"$set": event, "$setOnInsert": {"_id": _id, "id": str(_id), "slug": slug, "active": True, "created_at": now()}}, upsert=True)
@@ -793,7 +800,18 @@ def branding(request):
     from .services import branding_settings, save_brand_asset, remove_brand_asset, BRAND_KINDS
     if request.method == "POST":
         action, kind = request.POST.get("action", ""), request.POST.get("kind", "")
-        if kind not in BRAND_KINDS:
+        if kind == "hero":
+            try:
+                url = save_upload(request.FILES.get("file"), "hero") if action == "upload" else ""
+                if action == "upload" and not url:
+                    raise ValueError("Choose an image file to upload.")
+                db().store_settings.update_one({"key": "branding"}, {"$set": {"hero_image": url}}, upsert=True)
+                branding_settings(fresh=True)
+                audit(request.staff["_id"], "branding.hero_" + action, "branding", "hero")
+                messages.success(request, "Hero image updated." if url else "Hero image removed. The default artwork is shown again.")
+            except ValueError as exc:
+                messages.error(request, str(exc))
+        elif kind not in BRAND_KINDS:
             messages.error(request, "Unknown branding item.")
         elif action == "upload":
             upload = request.FILES.get("file")

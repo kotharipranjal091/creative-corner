@@ -280,7 +280,7 @@ def login_view(request):
             start_login(request,user)
             audit(user["_id"],"auth.login","user",user["_id"],ip=request.META.get("REMOTE_ADDR"))
             if is_staff(user):return redirect("admin_dashboard")
-            return redirect("home")
+            return redirect("dashboard")
     return render(request,"store/auth.html",{"mode":"login"})
 
 def logout_view(request):
@@ -316,11 +316,22 @@ def reset_password(request):
             request.session.flush();messages.success(request,"Password updated. Sign in again.");return redirect("login")
     return render(request,"store/reset_password.html",{"token":token})
 
+def dashboard(request):
+    user=user_doc(request)
+    if not user:return redirect("login")
+    uid=str(user["_id"]);d=db()
+    recent=list(d.orders.find({"customer_id":uid}).sort("created_at",-1).limit(4))
+    wish=d.wishlists.find_one({"user_id":uid}) or {}
+    stats={"orders":d.orders.count_documents({"customer_id":uid}),
+        "active":d.orders.count_documents({"customer_id":uid,"status":{"$in":["Confirmed","Processing","Packing","Shipped","Out for Delivery"]}}),
+        "wishlist":len(wish.get("product_ids",[])),"addresses":d.addresses.count_documents({"user_id":uid})}
+    return render(request,"store/dashboard.html",{"user":user,"recent":recent,"stats":stats,"panel":"dashboard"})
+
 def account(request):
     user=user_doc(request)
     if not user:return redirect("login")
     addresses=list(db().addresses.find({"user_id":str(user["_id"])}))
-    return render(request,"store/account.html",{"user":user,"addresses":addresses,"states":STATES})
+    return render(request,"store/account.html",{"user":user,"addresses":addresses,"states":STATES,"panel":"account"})
 
 @require_POST
 def update_profile(request):
@@ -573,7 +584,7 @@ def orders(request):
     user=user_doc(request)
     if not user:return redirect("login")
     rows=list(db().orders.find({"customer_id":str(user["_id"])}).sort("created_at",-1))
-    return render(request,"store/orders.html",{"orders":rows,"invoice_statuses":INVOICE_STATUSES})
+    return render(request,"store/orders.html",{"orders":rows,"invoice_statuses":INVOICE_STATUSES,"panel":"orders"})
 
 def cancel_order(request,order_id):
     user=user_doc(request);order=db().orders.find_one({"_id":oid(order_id),"customer_id":str(user["_id"])}) if user else None
@@ -620,7 +631,7 @@ def wishlist(request):
     if not user:return redirect("login")
     row=db().wishlists.find_one({"user_id":str(user["_id"])}) or {"product_ids":[]}
     products=list(db().products.find({"_id":{"$in":[oid(x) for x in row["product_ids"] if oid(x)]},"is_active":True}))
-    return render(request,"store/wishlist.html",{"products":products})
+    return render(request,"store/wishlist.html",{"products":products,"panel":"wishlist"})
 
 @require_POST
 def wishlist_toggle(request,product_id):

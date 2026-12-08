@@ -1,0 +1,12 @@
+{% extends "store/panel_base.html" %}{% block content %}<section class="section narrow">
+<p class="eyebrow">MY DASHBOARD</p><h1>Hello, {{ user.name }}</h1><p class="muted">{{ user.email }}</p>
+<div class="cp-stats">
+  <a href="/orders/"><b>{{ stats.orders }}</b><small>Total orders</small></a>
+  <a href="/orders/"><b>{{ stats.active }}</b><small>Orders in progress</small></a>
+  <a href="/wishlist/"><b>{{ stats.wishlist }}</b><small>Wishlist items</small></a>
+  <a href="/account/"><b>{{ stats.addresses }}</b><small>Saved addresses</small></a>
+</div>
+<div class="section-head"><h2>Recent orders</h2><a href="/orders/">View all →</a></div>
+{% for o in recent %}<article class="order-card"><div class="section-head"><strong>{{ o.order_number }}</strong><span class="pill">{{ o.status }}</span></div><p>{{ o.created_at|date:"d M Y" }} · {{ o.line_items|length }} item(s) · ₹{{ o.pricing.grand_total }}</p></article>
+{% empty %}<p>No orders yet. <a href="/">Start shopping →</a></p>{% endfor %}
+</section>{% endblock %}

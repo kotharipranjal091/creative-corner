@@ -45,6 +45,21 @@
       <button class="btn sm ghost" onclick="return confirm('Remove the favicon?')">Remove favicon</button>
     </form>{% endif %}
   </section>
+  <section class="card">
+    <h2>Home page hero image</h2>
+    <p class="muted">The large picture at the top of the home page. Without one, the default gift artwork is shown.</p>
+    <div class="brand-preview">{% if branding.hero_image %}<img src="{{ branding.hero_image }}" alt="Current hero image">{% else %}<span class="muted">Default artwork.</span>{% endif %}</div>
+    <form method="post" enctype="multipart/form-data" class="stack-form">{% csrf_token %}
+      <input type="hidden" name="action" value="upload"><input type="hidden" name="kind" value="hero">
+      <label>Upload hero image (JPG, PNG, WEBP, up to 4 MB; wide images look best, e.g. 1200 × 900 px)</label>
+      <input type="file" name="file" accept="image/*" required>
+      <button class="btn">Upload hero image</button>
+    </form>
+    {% if branding.hero_image %}<form method="post" class="row-form">{% csrf_token %}
+      <input type="hidden" name="action" value="remove"><input type="hidden" name="kind" value="hero">
+      <button class="btn sm ghost" onclick="return confirm('Remove the hero image?')">Remove hero image</button>
+    </form>{% endif %}
+  </section>
 </div>
 <p class="small muted">Browsers cache tab icons heavily: after changing the favicon, a hard refresh (Ctrl+F5) may be needed to see it.</p>
 {% endblock %}

@@ -18,7 +18,7 @@
   </table>
   <details class="add"><summary>+ Create or update an event</summary>
     <p class="muted small">Saving an event with the same name updates it.</p>
-    <form method="post" action="{% url 'save_event' %}" class="form-grid">{% csrf_token %}
+    <form method="post" action="{% url 'save_event' %}" class="form-grid" enctype="multipart/form-data">{% csrf_token %}
       <div><label>Event name *</label><input name="name" required></div>
       <div class="two"><div><label>Starts (IST) *</label><input name="start_at" type="datetime-local" required></div><div><label>Ends (IST) *</label><input name="end_at" type="datetime-local" required></div></div>
       <div class="three">
@@ -30,6 +30,7 @@
       <div><label>Target categories</label><select name="category_slugs" multiple size="6">{% for c in categories %}<option value="{{ c.slug }}">{{ c.name }}</option>{% endfor %}</select><small class="muted">Ctrl/Cmd-click to pick several</small></div>
       <div><label>Target product IDs (comma separated, optional)</label><input name="product_ids_csv" placeholder="Copy IDs from the Products page"></div>
       <div class="two"><div><label>Desktop banner URL</label><input name="desktop_banner" placeholder="https://…"></div><div><label>Mobile banner URL</label><input name="mobile_banner" placeholder="https://…"></div></div>
+      <div class="two"><div><label>…or upload desktop banner</label><input type="file" name="desktop_banner_file" accept="image/*"></div><div><label>…or upload mobile banner</label><input type="file" name="mobile_banner_file" accept="image/*"></div></div>
       {% if can.superadmin %}<label class="check"><input type="checkbox" name="override_discount_cap"> Allow more than 60% off (superadmin override)</label>{% endif %}
       <div class="span-2"><button class="btn">Save event</button></div>
     </form>

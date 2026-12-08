@@ -14,7 +14,7 @@
         <summary><span class="avatar">{{ user_first_name|first|upper }}</span><span class="acct-name">Hi, {{ user_first_name }}</span><i class="caret"></i></summary>
         <div class="acct-menu">
           <p>Signed in as<b>{{ request.session.user_name }}</b></p>
-          <a href="/account/">My account</a><a href="/orders/">My orders</a><a href="/wishlist/">Wishlist</a>
+          <a href="/account/dashboard/">Dashboard</a><a href="/account/">My account</a><a href="/orders/">My orders</a><a href="/wishlist/">Wishlist</a>
           <a href="/logout/" class="logout">Log out</a>
         </div>
       </details>

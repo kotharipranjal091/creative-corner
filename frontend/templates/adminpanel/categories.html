@@ -17,11 +17,11 @@
   <section class="card">
     <h2>Add or update a category</h2>
     <p class="muted small">Using an existing slug updates that category.</p>
-    <form method="post" action="{% url 'save_category' %}" class="stack-form">{% csrf_token %}
+    <form method="post" action="{% url 'save_category' %}" class="stack-form" enctype="multipart/form-data">{% csrf_token %}
       <label>Name *</label><input name="name" required>
       <label>Slug (optional)</label><input name="slug" placeholder="auto from name">
       <label>Parent category slug (optional)</label><input name="parent_slug">
-      <label>Banner image URL</label><input name="banner_image" placeholder="https://…">
+      <label>Banner image URL</label><input name="banner_image" placeholder="https://…"><label>…or upload a banner image</label><input type="file" name="banner_file" accept="image/*">
       <label>Display order</label><input name="display_order" type="number" value="0">
       <button class="btn">Save category</button>
     </form>

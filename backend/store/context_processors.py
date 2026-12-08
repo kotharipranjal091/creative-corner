@@ -18,6 +18,6 @@ def store_context(request):
     except Exception:
         b = {}
     first_name = (request.session.get("user_name") or "").strip().split(" ")[0]
-    return {"cart_count": count, "user_first_name": first_name, "brand_logo_v": b.get("logo_v"), "brand_favicon_v": b.get("favicon_v"), "store_name": settings.STORE_NAME, "razorpay_enabled": bool(settings.RAZORPAY_KEY_ID),
+    return {"cart_count": count, "user_first_name": first_name, "brand_logo_v": b.get("logo_v"), "brand_favicon_v": b.get("favicon_v"), "hero_image": b.get("hero_image"), "store_name": settings.STORE_NAME, "razorpay_enabled": bool(settings.RAZORPAY_KEY_ID),
         "free_shipping_threshold": Decimal(str(settings.FREE_SHIPPING_THRESHOLD)), "gift_wrap_fee": Decimal(str(settings.GIFT_WRAP_FEE)),
         "grievance_officer_name": settings.GRIEVANCE_OFFICER_NAME, "grievance_officer_email": settings.GRIEVANCE_OFFICER_EMAIL}

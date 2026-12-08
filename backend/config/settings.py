@@ -69,6 +69,9 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 4 * 1024 * 1024
 CRON_SECRET = os.getenv("CRON_SECRET", "")
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+# Images the admin uploads (products, categories, banners, hero) are saved here and served at /uploads/.
+UPLOADS_ROOT = BASE_DIR.parent / "uploads"
+UPLOADS_URL = "/uploads/"
 DEFAULT_AUTO_FIELD = "django_mongodb_backend.fields.ObjectIdAutoField"
 MONGODB_URI = os.getenv("MONGODB_URI", "mongodb://localhost:27017/?replicaSet=rs0")
 MONGODB_DATABASE = os.getenv("MONGODB_DATABASE", "creative_corner")

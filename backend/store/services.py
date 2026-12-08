@@ -44,7 +44,27 @@ def oid(value):
 def safe_url(value):
     """Only allow plain http(s) URLs in staff-entered links (blocks javascript: and data: URLs)."""
     value=str(value or "").strip()
+    if value.startswith("/uploads/") and ".." not in value:return value
     return value if value.lower().startswith(("http://","https://")) else ""
+def save_upload(upload,folder):
+    """Save an admin-uploaded image to the uploads folder and return its /uploads/... URL."""
+    import secrets as _s
+    from pathlib import Path
+    from PIL import Image
+    if not upload:return ""
+    if upload.size>4*1024*1024:raise ValueError(f"{upload.name}: images must be 4 MB or smaller.")
+    try:
+        img=Image.open(upload);fmt=(img.format or "").lower();img.verify()
+    except Exception:raise ValueError(f"{upload.name} is not a valid image.")
+    ext={"jpeg":"jpg","png":"png","webp":"webp","gif":"gif"}.get(fmt)
+    if not ext:raise ValueError(f"{upload.name}: use JPG, PNG, WEBP or GIF.")
+    target=Path(settings.UPLOADS_ROOT)/folder;name=f"{_s.token_hex(8)}.{ext}";upload.seek(0)
+    try:
+        target.mkdir(parents=True,exist_ok=True)
+        with open(target/name,"wb") as fh:
+            for chunk in upload.chunks():fh.write(chunk)
+    except OSError:raise ValueError("This server cannot save files (read-only hosting such as Vercel). Upload images on the local copy and push them, or paste an image URL.")
+    return f"{settings.UPLOADS_URL}{folder}/{name}"
 def audit(actor_id,action,entity,entity_id,details=None,ip=None):
     db().audit_logs.insert_one({"actor_id":str(actor_id or "system"),"action":action,"entity":entity,"entity_id":str(entity_id),
         "details":details or {},"ip":ip,"created_at":now()})

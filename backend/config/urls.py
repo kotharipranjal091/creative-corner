@@ -1,9 +1,13 @@
-from django.urls import path
+from django.conf import settings
+from django.urls import path, re_path
+from django.views.static import serve
 from store import views, admin_views as A
 
 urlpatterns = [
     # ---------------- storefront
     path("", views.home, name="home"),
+    re_path(r"^uploads/(?P<path>.+)$", serve, {"document_root": settings.UPLOADS_ROOT}),
+    path("account/dashboard/", views.dashboard, name="dashboard"),
     path("favicon.ico", views.brand_asset, {"kind": "favicon"}, name="favicon"),
     path("brand/<slug:kind>/", views.brand_asset, name="brand_asset"),
     path("search/", views.search, name="search"),

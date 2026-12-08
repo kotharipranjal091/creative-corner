@@ -3,7 +3,7 @@
 {% block heading %}{% if product.id %}Edit product{% else %}New product{% endif %}{% endblock %}
 {% block content %}
 <p><a href="{% url 'admin_products' %}">← All products</a>{% if product.id and product.is_active and product.slug %} · <a href="{% url 'product' product.slug %}" target="_blank">View in store ↗</a>{% endif %}</p>
-<form method="post" action="{% url 'save_product' %}" class="form-grid">{% csrf_token %}
+<form method="post" action="{% url 'save_product' %}" class="form-grid" enctype="multipart/form-data">{% csrf_token %}
   {% if product.id %}<input type="hidden" name="product_id" value="{{ product.id }}">{% endif %}
   <section class="card">
     <h2>Basics</h2>
@@ -15,6 +15,9 @@
     <label>Description</label><textarea name="description" rows="5">{{ product.description|default:'' }}</textarea>
     <label>Tags (comma separated)</label><input name="tags" value="{{ tags_text }}">
     <label>Image URLs (one per line, max 8, https://…)</label><textarea name="images" rows="4">{{ images_text }}</textarea>
+    {% if product.images %}<div class="thumbs">{% for i in product.images %}<img src="{{ i }}" alt="">{% endfor %}</div>{% endif %}
+    <label>Upload images from your computer (JPG, PNG, WEBP, up to 4 MB each)</label><input type="file" name="image_files" accept="image/*" multiple>
+    <p class="small muted">Uploaded images are added to the list above. To remove an image, delete its line.</p>
   </section>
   <section class="card">
     <h2>Price & stock</h2>

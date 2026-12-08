@@ -58,7 +58,7 @@ Customers can update their name and phone, save addresses, change their password
 
 ### 7. My orders, invoices and cancelling
 
-The orders page shows every order and its current status (for example Confirmed, Packed, Shipped, Delivered), with a tracking link once shipped. Customers can download a **GST invoice** and cancel an order before it ships.
+The orders page shows every order and its current status (for example Confirmed, Packed, Shipped, Delivered), with a tracking link once shipped. Customers can download a **GST invoice** and cancel an order while it is still Confirmed or Processing, that is, before the team starts packing it.
 
 > **Example:** Riya sees her order is "Shipped", clicks the tracking link, and downloads the invoice PDF for her records.
 
