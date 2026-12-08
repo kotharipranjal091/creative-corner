@@ -7,22 +7,22 @@
       <tr><th>#</th><th>Category</th><th>Slug</th><th>Products</th><th>Status</th><th></th></tr>
       {% for c in categories %}
       <tr class="{% if not c.active %}dim{% endif %}">
-        <td>{{ c.display_order }}</td><td><b>{{ c.name }}</b>{% if c.parent_slug %}<small>under {{ c.parent_slug }}</small>{% endif %}</td><td class="mono">{{ c.slug }}</td><td>{{ c.product_count }}</td>
+        <td>{{ c.display_order }}</td><td>{% if c.banner_image %}<img class="cat-thumb" src="{{ c.banner_image }}" alt="">{% endif %}<b>{{ c.name }}</b>{% if c.parent_slug %}<small>under {{ c.parent_slug }}</small>{% endif %}</td><td class="mono">{{ c.slug }}</td><td>{{ c.product_count }}</td>
         <td>{% if c.active %}<span class="st st-confirmed">Visible</span>{% else %}<span class="st">Hidden</span>{% endif %}</td>
-        <td><form method="post" action="{% url 'toggle_category' c.id %}">{% csrf_token %}<button class="link">{% if c.active %}Hide{% else %}Show{% endif %}</button></form></td>
+        <td class="actions"><a href="?edit={{ c.slug }}">Edit</a> <form method="post" action="{% url 'toggle_category' c.id %}" style="display:inline">{% csrf_token %}<button class="link">{% if c.active %}Hide{% else %}Show{% endif %}</button></form></td>
       </tr>
       {% empty %}<tr><td colspan="6" class="muted">No categories yet.</td></tr>{% endfor %}
     </table>
   </section>
   <section class="card">
-    <h2>Add or update a category</h2>
-    <p class="muted small">Using an existing slug updates that category.</p>
+    <h2>{% if editing %}Edit “{{ editing.name }}”{% else %}Add a category{% endif %}</h2>
+    {% if editing %}<p class="small"><a href="{% url 'admin_categories' %}">+ Add a new category instead</a></p>{% endif %}
     <form method="post" action="{% url 'save_category' %}" class="stack-form" enctype="multipart/form-data">{% csrf_token %}
-      <label>Name *</label><input name="name" required>
-      <label>Slug (optional)</label><input name="slug" placeholder="auto from name">
-      <label>Parent category slug (optional)</label><input name="parent_slug">
-      <label>Banner image URL</label><input name="banner_image" placeholder="https://…"><label>…or upload a banner image</label><input type="file" name="banner_file" accept="image/*">
-      <label>Display order</label><input name="display_order" type="number" value="0">
+      <label>Name *</label><input name="name" value="{{ editing.name|default:'' }}" required>
+      <label>Slug (optional)</label>{% if editing %}<input name="slug" value="{{ editing.slug }}" readonly>{% else %}<input name="slug" placeholder="auto from name">{% endif %}
+      <label>Parent category slug (optional)</label><input name="parent_slug" value="{{ editing.parent_slug|default:'' }}">
+      <label>Banner image URL</label>{% if editing.banner_image %}<img class="cat-preview" src="{{ editing.banner_image }}" alt="">{% endif %}<input name="banner_image" value="{{ editing.banner_image|default:'' }}" placeholder="https://… (clear to remove)"><label>…or upload a banner image</label><input type="file" name="banner_file" accept="image/*">
+      <label>Display order</label><input name="display_order" type="number" value="{{ editing.display_order|default:0 }}">
       <button class="btn">Save category</button>
     </form>
   </section>

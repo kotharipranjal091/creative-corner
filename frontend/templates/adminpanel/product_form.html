@@ -14,9 +14,13 @@
     </div>
     <label>Description</label><textarea name="description" rows="5">{{ product.description|default:'' }}</textarea>
     <label>Tags (comma separated)</label><input name="tags" value="{{ tags_text }}">
-    <label>Image URLs (one per line, max 8, https://…)</label><textarea name="images" rows="4">{{ images_text }}</textarea>
+    <label>Card image (shown on product cards in the shop)</label>
+    {% if product.card_image %}<div class="thumbs"><img src="{{ product.card_image }}" alt=""></div>{% endif %}
+    <input name="card_image" value="{{ product.card_image|default:'' }}" placeholder="https://… (clear to use the first detail image)">
+    <input type="file" name="card_image_file" accept="image/*">
+    <label>Detail page image URLs (one per line, max 8, https://…)</label><textarea name="images" rows="4">{{ images_text }}</textarea>
     {% if product.images %}<div class="thumbs">{% for i in product.images %}<img src="{{ i }}" alt="">{% endfor %}</div>{% endif %}
-    <label>Upload images from your computer (JPG, PNG, WEBP, up to 4 MB each)</label><input type="file" name="image_files" accept="image/*" multiple>
+    <label>Upload detail page images from your computer (JPG, PNG, WEBP, up to 4 MB each)</label><input type="file" name="image_files" accept="image/*" multiple>
     <p class="small muted">Uploaded images are added to the list above. To remove an image, delete its line.</p>
   </section>
   <section class="card">

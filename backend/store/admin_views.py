@@ -324,6 +324,9 @@ def save_product(request):
         if bad:
             raise ValueError("Image URLs must start with http:// or https://")
         images += [save_upload(f, "products") for f in request.FILES.getlist("image_files")]
+        card_image = save_upload(request.FILES.get("card_image_file"), "products") or safe_url(post.get("card_image"))
+        if post.get("card_image", "").strip() and not card_image:
+            raise ValueError("Card image URL must start with http:// or https://")
         variants = _json_field(post, "variants_json", list)
         tiers = _json_field(post, "tier_prices_json", list)
         doc = {"name": name, "sku": post.get("sku", "").strip() or (existing or {}).get("sku") or secrets.token_hex(4).upper(),
@@ -331,7 +334,7 @@ def save_product(request):
             "moq": int_field(post, "moq", 1, minimum=1, label="MOQ"), "reorder_threshold": int_field(post, "reorder_threshold", 5, minimum=0, label="Reorder threshold"),
             "gst_rate": gst_rate, "hsn": post.get("hsn", "").strip(), "country_of_origin": post.get("country_of_origin", "India").strip() or "India",
             "attributes": _json_field(post, "attributes_json", dict), "variants": variants, "tier_prices": tiers,
-            "tags": [x.strip() for x in post.get("tags", "").split(",") if x.strip()], "images": images[:8],
+            "tags": [x.strip() for x in post.get("tags", "").split(",") if x.strip()], "images": images[:8], "card_image": card_image,
             "is_customized": post.get("is_customized") == "on", "is_fragile": post.get("is_fragile") == "on",
             "is_returnable": post.get("is_returnable") == "on", "is_perishable": post.get("is_perishable") == "on",
             "weight_kg": str(dec_field(post, "weight_kg", "0", minimum=0, label="Weight")), "length_cm": str(dec_field(post, "length_cm", "0", minimum=0, label="Length")),
@@ -472,7 +475,8 @@ def categories(request):
     counts = {r["_id"]: r["n"] for r in db().products.aggregate([{"$group": {"_id": "$category_slug", "n": {"$sum": 1}}}])}
     for c in cats:
         c["product_count"] = counts.get(c["slug"], 0)
-    return admin_render(request, "adminpanel/categories.html", {"categories": cats}, "admin_categories")
+    editing = next((c for c in cats if c["slug"] == request.GET.get("edit")), None)
+    return admin_render(request, "adminpanel/categories.html", {"categories": cats, "editing": editing}, "admin_categories")
 
 
 @role_required(*CATALOG)
